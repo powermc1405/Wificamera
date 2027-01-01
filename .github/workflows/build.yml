@@ -12,6 +12,8 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Unpack project zip
+        env:
+          LC_ALL: C
         run: |
           for z in WiFiCamera_project*.zip; do
             if [ -f "$z" ]; then unzip -o "$z" -x '.github/*'; fi
@@ -21,16 +23,21 @@ jobs:
       - name: Install Windows cross compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-mingw-w64-i686 g++-mingw-w64-i686 nasm zip
+          sudo apt-get install -y gcc-mingw-w64-i686 g++-mingw-w64-i686 gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 nasm zip
 
       - name: Cache FFmpeg
         uses: actions/cache@v5
         with:
-          path: ffmpeg-win32
-          key: ffmpeg-445-win32-v1
+          path: |
+            ffmpeg-win32
+            ffmpeg-win64
+          key: ffmpeg-445-win32-win64-v1
 
-      - name: Build Windows program
-        run: bash windows/build.sh
+      - name: Build Windows 7 32-bit program
+        run: bash windows/build.sh 32
+
+      - name: Build Windows 11 64-bit program
+        run: bash windows/build.sh 64
 
       - uses: actions/setup-java@v5
         with:
@@ -51,11 +58,12 @@ jobs:
           path: |
             WiFiCamera.apk
             WiFiCamera_Windows7_32bit.zip
+            WiFiCamera_Windows11_64bit.zip
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${{ github.run_number }}-${{ github.run_attempt }}" \
-            WiFiCamera.apk WiFiCamera_Windows7_32bit.zip \
-            --title "WiFi Camera ${{ github.run_number }}" --notes "APK and Windows 7 32-bit"
+            WiFiCamera.apk WiFiCamera_Windows7_32bit.zip WiFiCamera_Windows11_64bit.zip \
+            --title "WiFi Camera ${{ github.run_number }}" --notes "APK, Windows 7 32-bit and Windows 11 64-bit"
